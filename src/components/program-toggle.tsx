@@ -1,3 +1,5 @@
+import { ProgramMap, programLabel } from "@/data/programs";
+import { customCoursesAtom } from "@/store/customCourses";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,6 +14,7 @@ import { planningAtom } from "@/store/planning.ts";
 import { gradesAtom } from "@/store/grades.ts";
 
 export function ProgramToggle() {
+  const [, setCustomCourses] = useAtom(customCoursesAtom);
   const [, setProgram] = useAtom(programAtom);
 
   const [, setPlanning] = useAtom(planningAtom);
@@ -21,9 +24,10 @@ export function ProgramToggle() {
     setProgram(value);
 
     setPlanning([]);
+    setCustomCourses([]);
     setGrading([]);
 
-    toast.success(`Changed bachelor's programme to ${value}`);
+    toast.success(`Changed programme to ${programLabel(value)}`);
   };
 
   return (
@@ -34,8 +38,11 @@ export function ProgramToggle() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent>
-        <DropdownMenuItem onClick={() => changeProgram("AI")}>AI</DropdownMenuItem>
-        <DropdownMenuItem onClick={() => changeProgram("CS")}>CS</DropdownMenuItem>
+        {ProgramMap.map((program) => (
+          <DropdownMenuItem key={program} onClick={() => changeProgram(program)}>
+            {programLabel(program)}
+          </DropdownMenuItem>
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   );

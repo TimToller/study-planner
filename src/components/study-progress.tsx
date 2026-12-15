@@ -1,11 +1,12 @@
+import { isMaster } from "@/data/programs";
+import { programAtom } from "@/store/settings";
 import { cn } from "@/lib/utils";
 import { personalCoursesAtom, planningInfoAtom } from "@/store/planning";
 import { useAtomValue } from "jotai";
 import { AlertTriangle } from "lucide-react";
 
-const DEGREE_ECTS = 180;
-
 export default function StudyProgress({ compact = false }: { compact?: boolean }) {
+  const DEGREE_ECTS = isMaster(useAtomValue(programAtom)) ? 120 : 180;
   const courses = useAtomValue(personalCoursesAtom);
   const { errors, warnings } = useAtomValue(planningInfoAtom);
   const completedECTS = courses

@@ -6,11 +6,9 @@ import { toast } from "sonner";
 import { gradesAtom } from "./grades";
 import { planningAtom } from "./planning";
 
-import { courseGroups as aiCourseGroups, rawCourses as aiRawCourses } from "@/data/ai/courses";
-import { dependencies as aiDependencies } from "@/data/ai/dependencies.ts";
-
-import { courseGroups as csCourseGroups, rawCourses as csRawCourses } from "@/data/cs/courses.ts";
-import { dependencies as csDependencies } from "@/data/cs/dependencies.ts";
+import { getProgramCourses, getProgramGroups, getProgramDependencies, Program } from "@/data/programs";
+export { ProgramMap } from "@/data/programs";
+export type { Program } from "@/data/programs";
 import { compactSettings, decompactSettings } from "@/lib/compression";
 import { Dependencies } from "@/types/dependencies";
 import LZString from "lz-string";
@@ -57,8 +55,6 @@ export const exportAtom = atom(
   },
 );
 
-export const ProgramMap = ["AI", "CS"] as const;
-export type Program = (typeof ProgramMap)[number];
 export type Settings = {
   startingSemester: Semester;
   ignoreGraded: boolean;
@@ -108,12 +104,10 @@ export const onboardingAtom = atom(
     set(settingsAtom, { ...get(settingsAtom), onboardingCompleted: value });
   },
 );
-export const courseGroupsAtom = atom<readonly CourseGroup<string>[]>((get) =>
-  get(programAtom) == "AI" ? aiCourseGroups : csCourseGroups,
-);
+export const courseGroupsAtom = atom<readonly CourseGroup<string>[]>((get) => getProgramGroups(get(programAtom)));
 
 export const rawCoursesAtom = atom<Course<string>[]>((get) => {
-  const baseCourses = get(programAtom) == "AI" ? aiRawCourses : csRawCourses;
+  const baseCourses = getProgramCourses(get(programAtom));
   const customCourses = get(customCoursesAtom);
 
   return [
@@ -124,11 +118,11 @@ export const rawCoursesAtom = atom<Course<string>[]>((get) => {
       name: `${course.type} ${course.name}`,
       id: `${course.type} ${course.name}`,
       recommendedSemester: null,
-      group: course.variant,
+      group: ["Symbolic AI", "Mathematical Foundations"].includes(course.variant) ? "Elective Track" : course.variant,
     })),
   ];
 });
 
 export const dependenciesAtom = atom<Dependencies<Course["subject"]>>((get) =>
-  get(programAtom) == "AI" ? aiDependencies : csDependencies,
+  getProgramDependencies(get(programAtom)),
 );

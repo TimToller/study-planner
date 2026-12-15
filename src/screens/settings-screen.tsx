@@ -1,3 +1,4 @@
+import { programLabel } from "@/data/programs";
 import KusssImportButton from "@/components/kusss-import-button";
 import { ProgramToggle } from "@/components/program-toggle";
 import ShareButton from "@/components/share-button";
@@ -147,7 +148,7 @@ export default function SettingsScreen() {
         <SettingsCard
           icon={ShieldAlert}
           title="Change programme"
-          description={`You are currently planning the ${program} bachelor's programme. Changing it clears planning and grades.`}
+          description={`You are currently planning the ${programLabel(program)} programme. Changing it clears planning, grades, and custom courses.`}
         >
           {showProgramChange ? (
             <div className="space-y-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3">

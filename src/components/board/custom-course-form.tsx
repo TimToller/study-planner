@@ -1,4 +1,6 @@
 "use client";
+import { programAtom } from "@/store/settings";
+import { isMaster } from "@/data/programs";
 import { customCoursesAtom } from "@/store/customCourses";
 import { TYPE_MAP } from "@/types/courses";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -12,7 +14,13 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "../ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 
-export const VARIANT_MAP = ["Free Elective", "Area of Specialization"] as const;
+export const VARIANT_MAP = [
+  "Free Elective",
+  "Area of Specialization",
+  "Elective Track",
+  "Symbolic AI",
+  "Mathematical Foundations",
+] as const;
 export type Variant = (typeof VARIANT_MAP)[number];
 
 const courseSchema = z.object({
@@ -34,6 +42,8 @@ const courseSchema = z.object({
 type CourseFormValues = z.infer<typeof courseSchema>;
 
 export default function CustomCourseForm() {
+  const [program] = useAtom(programAtom);
+  const variants = isMaster(program) ? VARIANT_MAP : VARIANT_MAP.slice(0, 2);
   const [, setCustomCourses] = useAtom(customCoursesAtom);
   const [visible, setVisible] = useState(false);
   const form = useForm<CourseFormValues>({
@@ -92,7 +102,7 @@ export default function CustomCourseForm() {
                 <FormItem>
                   <FormLabel>ECTS</FormLabel>
                   <FormControl>
-                    <Input type="number" {...field} />
+                    <Input type="number" step="0.5" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -110,7 +120,7 @@ export default function CustomCourseForm() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {VARIANT_MAP.map((variant) => (
+                        {variants.map((variant) => (
                           <SelectItem key={variant} value={variant}>
                             {variant.charAt(0).toUpperCase() + variant.slice(1)}
                           </SelectItem>

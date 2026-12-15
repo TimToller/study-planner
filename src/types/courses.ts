@@ -1,7 +1,7 @@
 export const SemesterType = ["WS", "SS"] as const;
 export type SemesterType = (typeof SemesterType)[number];
 
-export const TYPE_MAP = ["UE", "VL", "PR", "SE", "KV"] as const;
+export const TYPE_MAP = ["UE", "VL", "PR", "SE", "KV", "TH", "EX"] as const;
 export type CourseType = (typeof TYPE_MAP)[number];
 export type SteopRole = "core" | "additional";
 
@@ -74,7 +74,7 @@ export interface CoursePlan {
 
 export interface CustomCourse {
   name: string;
-  variant: "Free Elective" | "Area of Specialization";
+  variant: "Free Elective" | "Area of Specialization" | "Elective Track" | "Symbolic AI" | "Mathematical Foundations";
   ects: number;
   type: CourseType;
 }

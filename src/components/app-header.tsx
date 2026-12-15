@@ -1,3 +1,4 @@
+import { programLabel } from "@/data/programs";
 import JkuLinks from "@/components/jku-links";
 import KusssImportButton from "@/components/kusss-import-button";
 import { ModeToggle } from "@/components/mode-toggle";
@@ -24,7 +25,7 @@ export default function AppHeader() {
         <div className="hidden min-w-0 sm:block text-center">
           <p className="truncate font-bold leading-tight text-foreground">Study Planner</p>
           <p className="truncate text-sm text-muted-foreground">
-            {program} · started {startingSemester.type} {startingSemester.year}
+            {programLabel(program)} · started {startingSemester.type} {startingSemester.year}
           </p>
         </div>
 

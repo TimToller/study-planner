@@ -1,7 +1,8 @@
 import { Course, CoursePlan } from "@/types/courses";
 
 import { getCourseByName } from "@/lib/course";
-import { AREA_OF_SPECIALIZATION_REQUIRED_ECTS, FREE_ELECTIVE_REQUIRED_ECTS } from "@/lib/requirements";
+import { getRequiredECTS, isMaster } from "@/data/programs";
+import { customCoursesAtom } from "./customCourses";
 import { getSemester } from "@/lib/semester";
 import { evaluateSteop, STEOP_RULES } from "@/lib/steop";
 import { atom } from "jotai";
@@ -72,9 +73,6 @@ export const planningInfoAtom = atom((get) => {
 
   const semesterECTSMap = new Map<string, number>();
 
-  let freeElectiveECTS = 0;
-  let aosECTS = 0;
-
   planning.forEach((course) => {
     const courseData = getCourseByName(get(rawCoursesAtom), course.name);
     if (!courseData) {
@@ -85,12 +83,6 @@ export const planningInfoAtom = atom((get) => {
 
     if (course.plannedSemester === undefined || course.plannedSemester === "accredited") {
       return;
-    }
-
-    if (courseData?.group === "Free Elective") {
-      freeElectiveECTS += courseData.ects;
-    } else if (courseData?.group === "Area of Specialization") {
-      aosECTS += courseData.ects;
     }
 
     if (ignoreGraded && grades.find((g) => g.name === course.name)?.grade !== undefined) {
@@ -182,22 +174,65 @@ export const planningInfoAtom = atom((get) => {
     }
   });
 
-  if (freeElectiveECTS < FREE_ELECTIVE_REQUIRED_ECTS) {
-    recommendations.push({
-      message: `You have only **${freeElectiveECTS} ECTS** of free electives planned. You should still have to do **${
-        FREE_ELECTIVE_REQUIRED_ECTS - freeElectiveECTS
-      } ECTS** of free electives.`,
-    });
+  const requirements = getRequiredECTS(program);
+  const included = (course: Course, before?: number) => {
+    const grade = grades.find((g) => g.name === course.name)?.grade;
+    if (grade !== undefined && grade <= 4) return true;
+    const semester = planning.find((p) => p.name === course.name)?.plannedSemester;
+    return semester === "accredited" || (typeof semester === "number" && (before === undefined || semester <= before));
+  };
+  for (const [group, required] of Object.entries(requirements)) {
+    const ects = rawCourses.filter((c) => c.group === group && included(c)).reduce((sum, c) => sum + c.ects, 0);
+    if (ects < required)
+      recommendations.push({
+        message: `Plan **${required - ects} more ECTS** in **${group}** (${required} ECTS required).`,
+      });
+  }
+  if (isMaster(program)) {
+    let focusMissing = false;
+    if (program === "AI-M-SYM" || program === "AI-M-MATH") {
+      const focus = program === "AI-M-SYM" ? "Symbolic AI" : "Mathematical Foundations";
+      const names = new Set(
+        get(customCoursesAtom)
+          .filter((c) => c.variant === focus)
+          .map((c) => `${c.type} ${c.name}`),
+      );
+      const ects = rawCourses.filter((c) => names.has(c.name) && included(c)).reduce((sum, c) => sum + c.ects, 0);
+      focusMissing = ects < 13.5;
+      if (focusMissing)
+        recommendations.push({
+          message: `Choose at least **13.5 ECTS** in the **${focus}** focus (${ects} ECTS planned). Add handbook courses using the corresponding custom-course variant.`,
+        });
+      recommendations.push({
+        message:
+          "Check the study handbook for eligible focus courses and the compulsory courses within the Symbolic AI focus.",
+      });
+    }
+    const exam = planning.find((p) => p.name === "EX Master's Examination");
+    if (typeof exam?.plannedSemester === "number") {
+      const semester = exam.plannedSemester;
+      const missing = rawCourses.filter(
+        (c) => c.subject.catalog !== "custom" && c.type !== "EX" && !included(c, semester),
+      );
+      const missingGroups = Object.entries(requirements).filter(
+        ([group, required]) =>
+          rawCourses.filter((c) => c.group === group && included(c, semester)).reduce((sum, c) => sum + c.ects, 0) <
+          required,
+      );
+      if (missing.length || missingGroups.length || focusMissing)
+        errors.push({
+          message:
+            "Complete all mandatory subjects, the elective track, thesis, thesis seminar and free electives before the **Master's Examination**.",
+          courses: missing,
+        });
+      recommendations.push({
+        message: "Within the examination semester, finish all required work before sitting the Master's Examination.",
+      });
+    }
+    return { errors, warnings, recommendations };
   }
 
-  if (aosECTS < AREA_OF_SPECIALIZATION_REQUIRED_ECTS) {
-    recommendations.push({
-      message: `You have only **${aosECTS} ECTS** of area of specialization planned. You should still have to do **${
-        AREA_OF_SPECIALIZATION_REQUIRED_ECTS - aosECTS
-      } ECTS** of area of specialization.`,
-    });
-  }
-
+  if (program !== "AI" && program !== "CS") return { errors, warnings, recommendations };
   const steopRule = STEOP_RULES[program];
   const steop = evaluateSteop(program, rawCourses, planning, grades);
 

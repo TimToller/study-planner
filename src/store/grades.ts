@@ -1,6 +1,6 @@
-import { GROUP_REQUIRED_ECTS } from "@/lib/requirements";
+import { getRequiredECTS } from "@/data/programs";
 import { roundGrade, weightedAverage } from "@/lib/utils";
-import { courseGroupsAtom, rawCoursesAtom } from "@/store/settings.ts";
+import { courseGroupsAtom, rawCoursesAtom, programAtom } from "@/store/settings.ts";
 import { CourseGrading } from "@/types/courses";
 import { atom } from "jotai";
 import { atomWithStorage } from "jotai/utils";
@@ -44,7 +44,7 @@ export const courseGradeAverageAtom = atom((get) => {
 export const groupGradesAverageAtom = atom((get) => {
   const grades = get(gradesAtom).filter((g) => g.grade !== undefined);
   const courses = get(rawCoursesAtom);
-  const requiredECTSByGroup = new Map<string, number>(Object.entries(GROUP_REQUIRED_ECTS));
+  const requiredECTSByGroup = new Map<string, number>(Object.entries(getRequiredECTS(get(programAtom))));
   const groupNames = Array.from(
     new Set([...get(courseGroupsAtom).map((group) => group.name), ...requiredECTSByGroup.keys()]),
   );
