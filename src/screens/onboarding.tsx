@@ -3,8 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { rawCourses as aiRawCourses } from "@/data/ai/courses";
-import { rawCourses as csRawCourses } from "@/data/cs/courses";
+import { getProgramCourses, ProgramMap, programLabel } from "@/data/programs";
+
 import { customCoursesAtom } from "@/store/customCourses";
 import { gradesAtom } from "@/store/grades";
 import { planningAtom } from "@/store/planning";
@@ -45,7 +45,7 @@ export default function OnboardingScreen() {
   const selectedYear = form.watch("year");
   const selectedSemester = form.watch("semester");
 
-  const importRawCourses = selectedProgram === "CS" ? csRawCourses : aiRawCourses;
+  const importRawCourses = getProgramCourses(selectedProgram || "AI");
   const importStartingSemester =
     selectedYear && selectedSemester
       ? {
@@ -61,11 +61,11 @@ export default function OnboardingScreen() {
 
     if (planning.length === 0) {
       const semesterOffset = semester === "SS" ? 1 : 0;
-      const recommendedPlan = (program === "AI" ? aiRawCourses : csRawCourses)
+      const recommendedPlan = getProgramCourses(program)
         .filter(
           (
             course,
-          ): course is (typeof aiRawCourses)[number] & {
+          ): course is ReturnType<typeof getProgramCourses>[number] & {
             recommendedSemester: number;
           } => course.recommendedSemester !== null,
         )
@@ -110,7 +110,7 @@ export default function OnboardingScreen() {
                 1
               </span>
               <div className="space-y-2">
-                <h2 className="font-bold text-foreground">Choose your bachelor’s programme</h2>
+                <h2 className="font-bold text-foreground">Choose your programme and track</h2>
                 <FormField
                   name="program"
                   control={control}
@@ -125,26 +125,15 @@ export default function OnboardingScreen() {
                           onValueChange={(value) => field.onChange(value as Program)}
                           className="grid grid-cols-1 gap-2 sm:grid-cols-2"
                         >
-                          <ToggleGroupItem
-                            value="AI"
-                            aria-label="Artificial Intelligence"
-                            className="h-auto justify-start px-4 py-3 text-left"
-                          >
-                            <span>
-                              <strong className="block">Artificial Intelligence</strong>
-                              <span className="text-sm text-muted-foreground">AI bachelor’s curriculum</span>
-                            </span>
-                          </ToggleGroupItem>
-                          <ToggleGroupItem
-                            value="CS"
-                            aria-label="Computer Science"
-                            className="h-auto justify-start px-4 py-3 text-left"
-                          >
-                            <span>
-                              <strong className="block">Computer Science</strong>
-                              <span className="text-sm text-muted-foreground">CS bachelor’s curriculum</span>
-                            </span>
-                          </ToggleGroupItem>
+                          {ProgramMap.map((program) => (
+                            <ToggleGroupItem
+                              key={program}
+                              value={program}
+                              className="h-auto justify-start px-4 py-3 text-left"
+                            >
+                              {programLabel(program)}
+                            </ToggleGroupItem>
+                          ))}
                         </ToggleGroup>
                       </FormControl>
                       <FormMessage className="text-sm text-red-500" />
